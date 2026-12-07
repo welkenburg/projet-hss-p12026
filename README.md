@@ -3,7 +3,7 @@
 **Étude exploratoire des données issue du site https://welkenburg.github.io/projet-hss-p12026/**  
 **Article de référence :** Posner, M. I., & Mitchell, R. F. (1967), *Chronometric Analysis of Classification*, *Psychological Review*, 74(5), 392–409.
 
-Ce devoir reprend les trois niveaux de classification de l'article : identité physique, identité du nom et identité de règle. Il les applique au dataset issu des données collectées par le biais du site https://welkenburg.github.io/projet-hss-p12026/. Il décrit le jeu de données, analyse les temps de réaction et les erreurs, puis confronte les résultats aux valeurs publiées en 1967.
+Ce notebook reprend les trois niveaux de classification de l'article : identité physique, identité du nom et identité de règle. Il les applique au dataset issu des données collectées par le biais du site https://welkenburg.github.io/projet-hss-p12026/. Il décrit le jeu de données, analyse les temps de réaction et les erreurs, puis confronte les résultats aux valeurs publiées en 1967.
 
 > **Nature de l'analyse :** Il s'agit d'une adaptation pédagogique et non d'une réplication stricte. Les différences de protocole et de génération des stimuli sont explicitées avant toute comparaison. Les résultats statistiques doivent être interprétés comme exploratoires.
 
@@ -848,6 +848,28 @@ display(participant_info[["age", "essais", "ordre_des_blocs"]])
 </div>
 
 
+
+```python
+fig, ax = plt.subplots(2,1, figsize=(10, 6))
+ax[0].hist(participant_info["age"])
+ax[0].set_ylabel("Nombre de sujets")
+ax[0].set_title("Répartition de l'age des participants")
+ax[0].grid(axis="y", alpha=0.25)
+
+ax[1].hist(participant_info["ordre_des_blocs"])
+ax[1].set_ylabel("Nombre de sujets")
+ax[1].set_title("Répartition de l'ordre des blocs")
+ax[1].grid(axis="y", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+
+    
+![png](analyse_files/analyse_9_0.png)
+    
+
+
 ## 4. Méthode d'analyse
 
 ### Temps de réaction
@@ -1091,172 +1113,17 @@ plt.show()
 
 
     
-![png](images/analyse_12_0.png)
+![png](analyse_files/analyse_13_0.png)
     
 
 
 
     
-![png](images/analyse_12_1.png)
+![png](analyse_files/analyse_13_1.png)
     
 
 
-
-```python
-# Test global de Friedman et comparaisons post-hoc de Wilcoxon avec correction de Holm
-def holm_adjust(p_values):
-    p_values = np.asarray(p_values, dtype=float)
-    m = len(p_values)
-    order = np.argsort(p_values)
-    adjusted_sorted = np.maximum.accumulate((m - np.arange(m)) * p_values[order])
-    adjusted_sorted = np.minimum(adjusted_sorted, 1.0)
-    adjusted = np.empty(m)
-    adjusted[order] = adjusted_sorted
-    return adjusted
-
-friedman_rt = stats.friedmanchisquare(
-    rt_by_person_level[1], rt_by_person_level[2], rt_by_person_level[3]
-)
-friedman_acc = stats.friedmanchisquare(
-    accuracy_by_person_level[1], accuracy_by_person_level[2], accuracy_by_person_level[3]
-)
-print(f"Friedman - temps de réaction : χ²(2) = {friedman_rt.statistic:.2f}, p = {friedman_rt.pvalue:.3g}")
-print(f"Friedman - exactitude : χ²(2) = {friedman_acc.statistic:.2f}, p = {friedman_acc.pvalue:.3g}")
-
-pairs = [(1, 2), (2, 3), (1, 3)]
-rt_posthoc = []
-acc_posthoc = []
-for a, b in pairs:
-    r = stats.wilcoxon(rt_by_person_level[a], rt_by_person_level[b], alternative="two-sided")
-    q = stats.wilcoxon(accuracy_by_person_level[a], accuracy_by_person_level[b], alternative="two-sided")
-    rt_posthoc.append({"Comparaison": f"N{a} – N{b}", "Différence moyenne (ms)": (rt_by_person_level[b] - rt_by_person_level[a]).mean(), "p Wilcoxon": r.pvalue})
-    acc_posthoc.append({"Comparaison": f"N{a} – N{b}", "Différence exactitude (points %)": 100 * (accuracy_by_person_level[b] - accuracy_by_person_level[a]).mean(), "p Wilcoxon": q.pvalue})
-
-rt_posthoc = pd.DataFrame(rt_posthoc)
-rt_posthoc["p corrigée (Holm)"] = holm_adjust(rt_posthoc["p Wilcoxon"])
-acc_posthoc = pd.DataFrame(acc_posthoc)
-acc_posthoc["p corrigée (Holm)"] = holm_adjust(acc_posthoc["p Wilcoxon"])
-print("Comparaisons post-hoc des temps de réaction :")
-display(rt_posthoc.round(4))
-print("Comparaisons post-hoc de l'exactitude :")
-display(acc_posthoc.round(4))
-```
-
-    Friedman — temps de réaction : χ²(2) = 22.17, p = 1.54e-05
-    Friedman — exactitude : χ²(2) = 16.97, p = 0.000206
-    
-
-    Comparaisons post-hoc des temps de réaction :
-    
-
-
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
-
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Comparaison</th>
-      <th>Différence moyenne (ms)</th>
-      <th>p Wilcoxon</th>
-      <th>p corrigée (Holm)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>N1 – N2</td>
-      <td>49.6043</td>
-      <td>0.0269</td>
-      <td>0.0269</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>N2 – N3</td>
-      <td>300.6064</td>
-      <td>0.0005</td>
-      <td>0.0015</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>N1 – N3</td>
-      <td>350.2107</td>
-      <td>0.0005</td>
-      <td>0.0015</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-
-    Comparaisons post-hoc de l'exactitude :
-    
-
-
-<div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
-
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>Comparaison</th>
-      <th>Différence exactitude (points %)</th>
-      <th>p Wilcoxon</th>
-      <th>p corrigée (Holm)</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>0</th>
-      <td>N1 – N2</td>
-      <td>-0.0000</td>
-      <td>1.000</td>
-      <td>1.0000</td>
-    </tr>
-    <tr>
-      <th>1</th>
-      <td>N2 – N3</td>
-      <td>-4.8611</td>
-      <td>0.002</td>
-      <td>0.0039</td>
-    </tr>
-    <tr>
-      <th>2</th>
-      <td>N1 – N3</td>
-      <td>-4.8611</td>
-      <td>0.001</td>
-      <td>0.0029</td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-
-**Lecture des résultats.** Les moyennes des temps de réaction augmentent de N1 à N2, puis beaucoup plus nettement de N2 à N3. Le test global de Friedman permet de vérifier si cette progression est régulière au niveau des participants. L'exactitude diminue au niveau 3 : il faut donc éviter de lire l'allongement du temps comme un simple effet de prudence, car la tâche de catégorisation est aussi plus difficile.
+**Lecture des résultats.** Les moyennes des temps de réaction augmentent de N1 à N2, puis beaucoup plus nettement de N2 à N3. L'exactitude, elle, est sensiblement la même entre N1 et N2, mais diminue pour N3, reflétant la difficulté ajoutée de classe suivant l'identité de règle.
 
 ## 6. Analyse par type d'essai
 
@@ -1506,7 +1373,7 @@ plt.show()
 
 
     
-![png](images/analyse_17_0.png)
+![png](analyse_files/analyse_17_0.png)
     
 
 
@@ -1521,13 +1388,11 @@ response_rows = []
 for level in [1, 2, 3]:
     same = response_rt_person.loc[:, level] if False else response_rt_person.xs(level, level="level")["same"]
     different = response_rt_person.xs(level, level="level")["diff"]
-    test = stats.wilcoxon(same, different, alternative="two-sided")
     response_rows.append({
         "Niveau": f"N{level}",
         "RT moyen pareil (ms)": same.mean(),
         "RT moyen différent (ms)": different.mean(),
         "Différent - pareil (ms)": (different - same).mean(),
-        "p Wilcoxon apparié": test.pvalue,
     })
 response_comparison = pd.DataFrame(response_rows).set_index("Niveau")
 display(response_comparison.round(3))
@@ -1563,11 +1428,9 @@ display(level1_detail.round(1))
       <th>RT moyen pareil (ms)</th>
       <th>RT moyen différent (ms)</th>
       <th>Différent - pareil (ms)</th>
-      <th>p Wilcoxon apparié</th>
     </tr>
     <tr>
       <th>Niveau</th>
-      <th></th>
       <th></th>
       <th></th>
       <th></th>
@@ -1579,21 +1442,18 @@ display(level1_detail.round(1))
       <td>556.460</td>
       <td>616.279</td>
       <td>59.819</td>
-      <td>0.002</td>
     </tr>
     <tr>
       <th>N2</th>
       <td>606.259</td>
       <td>665.781</td>
       <td>59.522</td>
-      <td>0.007</td>
     </tr>
     <tr>
       <th>N3</th>
       <td>891.169</td>
       <td>980.034</td>
       <td>88.865</td>
-      <td>0.007</td>
     </tr>
   </tbody>
 </table>
@@ -1678,20 +1538,20 @@ m = condition_mean
 med = condition_median
 
 estimates_12 = pd.DataFrame({
-    "DD - N2 RA - N1 RA": m["N2 - noms différents (ra)"] - m["N1 - noms différents (ra)"],
-    "SD - N2 RA - N1 PI": m["N2 - noms différents (ra)"] - m["N1 - identité physique (pi)"],
-    "SS - N2 NI - N1 PI": m["N2 - identité du nom (ni)"] - m["N1 - identité physique (pi)"],
+    "DD (N2 RA - N1 RA)": m["N2 - noms différents (ra)"] - m["N1 - noms différents (ra)"],
+    "SD (N2 RA - N1 PI)": m["N2 - noms différents (ra)"] - m["N1 - identité physique (pi)"],
+    "SS (N2 NI - N1 PI)": m["N2 - identité du nom (ni)"] - m["N1 - identité physique (pi)"],
 })
 median_estimates_12 = pd.DataFrame({
-    "DD - N2 RA - N1 RA": med["N2 - noms différents (ra)"] - med["N1 - noms différents (ra)"],
-    "SD - N2 RA - N1 PI": med["N2 - noms différents (ra)"] - med["N1 - identité physique (pi)"],
-    "SS - N2 NI - N1 PI": med["N2 - identité du nom (ni)"] - med["N1 - identité physique (pi)"],
+    "DD (N2 RA - N1 RA)": med["N2 - noms différents (ra)"] - med["N1 - noms différents (ra)"],
+    "SD (N2 RA - N1 PI)": med["N2 - noms différents (ra)"] - med["N1 - identité physique (pi)"],
+    "SS (N2 NI - N1 PI)": med["N2 - identité du nom (ni)"] - med["N1 - identité physique (pi)"],
 })
 
 paper_12 = {
-    "DD - N2 RA - N1 RA": 92,
-    "SD - N2 RA - N1 PI": 104,
-    "SS - N2 NI - N1 PI": 71,
+    "DD (N2 RA - N1 RA)": 92,
+    "SD (N2 RA - N1 PI)": 104,
+    "SS (N2 NI - N1 PI)": 71,
 }
 
 rows = []
@@ -1700,8 +1560,6 @@ for col in estimates_12.columns:
     n = len(vals)
     sem = stats.sem(vals)
     ci = stats.t.interval(0.95, n - 1, loc=vals.mean(), scale=sem)
-    ttest = stats.ttest_1samp(vals, 0)
-    wilcox = stats.wilcoxon(vals, alternative="two-sided")
     rows.append({
         "Méthode": col,
         "Moyenne (ms)": vals.mean(),
@@ -1710,13 +1568,9 @@ for col in estimates_12.columns:
         "IC 95 % haut": ci[1],
         "Moyenne des différences de médianes (ms)": median_estimates_12[col].mean(),
         "Article (ms)": paper_12[col],
-        "p (t à 1 échantillon)": ttest.pvalue,
-        "p (Wilcoxon)": wilcox.pvalue,
     })
 subtractive_12_summary = pd.DataFrame(rows).set_index("Méthode")
 subtractive_12_display = subtractive_12_summary.copy().round(2)
-for pcol in ["p (t à 1 échantillon)", "p (Wilcoxon)"]:
-    subtractive_12_display[pcol] = subtractive_12_summary[pcol].map(lambda p: f"{p:.4f}")
 display(subtractive_12_display)
 
 print("Différences individuelles (moyennes) :")
@@ -1748,13 +1602,9 @@ display(estimates_12.round(1))
       <th>IC 95 % haut</th>
       <th>Moyenne des différences de médianes (ms)</th>
       <th>Article (ms)</th>
-      <th>p (t à 1 échantillon)</th>
-      <th>p (Wilcoxon)</th>
     </tr>
     <tr>
       <th>Méthode</th>
-      <th></th>
-      <th></th>
       <th></th>
       <th></th>
       <th></th>
@@ -1765,37 +1615,31 @@ display(estimates_12.round(1))
   </thead>
   <tbody>
     <tr>
-      <th>DD - N2 RA - N1 RA</th>
+      <th>DD (N2 RA - N1 RA)</th>
       <td>74.55</td>
       <td>102.63</td>
       <td>9.34</td>
       <td>139.76</td>
       <td>62.17</td>
       <td>92</td>
-      <td>0.0287</td>
-      <td>0.0342</td>
     </tr>
     <tr>
-      <th>SD - N2 RA - N1 PI</th>
+      <th>SD (N2 RA - N1 PI)</th>
       <td>109.32</td>
       <td>108.70</td>
       <td>40.26</td>
       <td>178.38</td>
       <td>87.25</td>
       <td>104</td>
-      <td>0.0051</td>
-      <td>0.0015</td>
     </tr>
     <tr>
-      <th>SS - N2 NI - N1 PI</th>
+      <th>SS (N2 NI - N1 PI)</th>
       <td>105.31</td>
       <td>128.61</td>
       <td>23.60</td>
       <td>187.03</td>
       <td>95.79</td>
       <td>71</td>
-      <td>0.0162</td>
-      <td>0.0161</td>
     </tr>
   </tbody>
 </table>
@@ -1824,9 +1668,9 @@ display(estimates_12.round(1))
   <thead>
     <tr style="text-align: right;">
       <th></th>
-      <th>DD - N2 RA - N1 RA</th>
-      <th>SD - N2 RA - N1 PI</th>
-      <th>SS - N2 NI - N1 PI</th>
+      <th>DD (N2 RA - N1 RA)</th>
+      <th>SD (N2 RA - N1 PI)</th>
+      <th>SS (N2 NI - N1 PI)</th>
     </tr>
     <tr>
       <th>participant_code</th>
@@ -1941,13 +1785,13 @@ plt.show()
 
 
     
-![png](images/analyse_23_0.png)
+![png](analyse_files/analyse_23_0.png)
     
 
 
-**Interprétation.** Les trois estimations du site sont positives et du même ordre de grandeur que celles de l'article. La méthode DD donne ici une valeur plus faible (environ 75 ms contre 92 ms), SD est proche (environ 109 ms contre 104 ms), tandis que SS est plus élevée (environ 105 ms contre 71 ms). Les estimations fondées sur les médianes vont dans le même sens, mais sont moins élevées. La convergence est encourageante, mais elle ne supprime pas le biais possible dû aux listes aléatoires différentes entre les blocs.
+**Interprétation.** Les trois estimations du site sont positives et du même ordre de grandeur que celles de l'article. La méthode DD donne ici une valeur plus faible (environ 75 ms contre 92 ms), SD est proche (environ 109 ms contre 104 ms), tandis que SS est plus élevée (environ 105 ms contre 71 ms). Les estimations fondées sur les médianes vont dans le même sens, mais sont moins élevées.
 
-On peut aussi regarder la comparaison directe des réponses "pareil" à des paires physiquement identiques entre N1 et N2. Dans les données du site, le temps moyen individuel change très peu (N2 - N1 ≈ -3 ms), alors que l'article rapporte un petit ralentissement de l'ordre de 24 ms dans l'Expérience II (Tableau 4, p. 396). Cette différence constitue un autre indice du caractère approximatif de la réplication.
+On peut aussi regarder la comparaison directe des réponses "pareil" à des paires physiquement identiques entre N1 et N2. Dans les données du site, le temps moyen individuel change très peu (N2 - N1 $\approx$ -3 ms), alors que l'article rapporte un petit ralentissement de l'ordre de 24 ms dans l'Expérience II (Tableau 4, p. 396).
 
 ## 8. Estimation du temps entre le niveau 2 et le niveau 3
 
@@ -1965,30 +1809,30 @@ Ces chiffres sont des points de repère, pas des seuils auxquels notre expérien
 
 ```python
 estimates_23 = pd.DataFrame({
-    "DD - N3 mixte - N2 RA": m["N3 - paire mixte"] - m["N2 - noms différents (ra)"],
-    "SD - N3 mixte - N2 NI": m["N3 - paire mixte"] - m["N2 - identité du nom (ni)"],
-    "SS voyelles - N3 VV - N2 NI": m["N3 - deux voyelles"] - m["N2 - identité du nom (ni)"],
-    "SS consonnes - N3 CC - N2 NI": m["N3 - deux consonnes"] - m["N2 - identité du nom (ni)"],
+    "DD (N3 mixte - N2 RA)": m["N3 - paire mixte"] - m["N2 - noms différents (ra)"],
+    "SD (N3 mixte - N2 NI)": m["N3 - paire mixte"] - m["N2 - identité du nom (ni)"],
+    "SS voyelles (N3 VV - N2 NI)": m["N3 - deux voyelles"] - m["N2 - identité du nom (ni)"],
+    "SS consonnes (N3 CC - N2 NI)": m["N3 - deux consonnes"] - m["N2 - identité du nom (ni)"],
 })
 estimates_23["SS moyenne des deux catégories"] = (
-    estimates_23["SS voyelles - N3 VV - N2 NI"] + estimates_23["SS consonnes - N3 CC - N2 NI"]
+    estimates_23["SS voyelles (N3 VV - N2 NI)"] + estimates_23["SS consonnes (N3 CC - N2 NI)"]
 ) / 2
 
 median_estimates_23 = pd.DataFrame({
-    "DD - N3 mixte - N2 RA": med["N3 - paire mixte"] - med["N2 - noms différents (ra)"],
-    "SD - N3 mixte - N2 NI": med["N3 - paire mixte"] - med["N2 - identité du nom (ni)"],
-    "SS voyelles - N3 VV - N2 NI": med["N3 - deux voyelles"] - med["N2 - identité du nom (ni)"],
-    "SS consonnes - N3 CC - N2 NI": med["N3 - deux consonnes"] - med["N2 - identité du nom (ni)"],
+    "DD (N3 mixte - N2 RA)": med["N3 - paire mixte"] - med["N2 - noms différents (ra)"],
+    "SD (N3 mixte - N2 NI)": med["N3 - paire mixte"] - med["N2 - identité du nom (ni)"],
+    "SS voyelles (N3 VV - N2 NI)": med["N3 - deux voyelles"] - med["N2 - identité du nom (ni)"],
+    "SS consonnes (N3 CC - N2 NI)": med["N3 - deux consonnes"] - med["N2 - identité du nom (ni)"],
 })
 median_estimates_23["SS moyenne des deux catégories"] = (
-    median_estimates_23["SS voyelles - N3 VV - N2 NI"] + median_estimates_23["SS consonnes - N3 CC - N2 NI"]
+    median_estimates_23["SS voyelles (N3 VV - N2 NI)"] + median_estimates_23["SS consonnes (N3 CC - N2 NI)"]
 ) / 2
 
 paper_23 = {
-    "DD - N3 mixte - N2 RA": {"Expérience II": 97, "Expérience IV": np.nan},
-    "SD - N3 mixte - N2 NI": {"Expérience II": 103, "Expérience IV": 178},
-    "SS voyelles - N3 VV - N2 NI": {"Expérience II": 1, "Expérience IV": 76},
-    "SS consonnes - N3 CC - N2 NI": {"Expérience II": 113, "Expérience IV": 281},
+    "DD (N3 mixte - N2 RA)": {"Expérience II": 97, "Expérience IV": np.nan},
+    "SD (N3 mixte - N2 NI)": {"Expérience II": 103, "Expérience IV": 178},
+    "SS voyelles (N3 VV - N2 NI)": {"Expérience II": 1, "Expérience IV": 76},
+    "SS consonnes (N3 CC - N2 NI)": {"Expérience II": 113, "Expérience IV": 281},
     "SS moyenne des deux catégories": {"Expérience II": 57, "Expérience IV": 178},
 }
 
@@ -2007,13 +1851,9 @@ for col in estimates_23.columns:
         "Site - moyenne des différences de médianes (ms)": median_estimates_23[col].mean(),
         "Article - Exp. II (ms)": paper_23[col]["Expérience II"],
         "Article - Exp. IV (ms)": paper_23[col]["Expérience IV"],
-        "p (t à 1 échantillon)": stats.ttest_1samp(vals, 0).pvalue,
-        "p (Wilcoxon)": stats.wilcoxon(vals, alternative="two-sided").pvalue,
     })
 subtractive_23_summary = pd.DataFrame(rows).set_index("Méthode")
 subtractive_23_display = subtractive_23_summary.copy().round(2)
-for pcol in ["p (t à 1 échantillon)", "p (Wilcoxon)"]:
-    subtractive_23_display[pcol] = subtractive_23_summary[pcol].map(lambda p: f"{p:.4f}")
 subtractive_23_display = subtractive_23_display.fillna("-")
 display(subtractive_23_display)
 ```
@@ -2044,13 +1884,9 @@ display(subtractive_23_display)
       <th>Site - moyenne des différences de médianes (ms)</th>
       <th>Article - Exp. II (ms)</th>
       <th>Article - Exp. IV (ms)</th>
-      <th>p (t à 1 échantillon)</th>
-      <th>p (Wilcoxon)</th>
     </tr>
     <tr>
       <th>Méthode</th>
-      <th></th>
-      <th></th>
       <th></th>
       <th></th>
       <th></th>
@@ -2062,7 +1898,7 @@ display(subtractive_23_display)
   </thead>
   <tbody>
     <tr>
-      <th>DD - N3 mixte - N2 RA</th>
+      <th>DD (N3 mixte - N2 RA)</th>
       <td>314.25</td>
       <td>195.86</td>
       <td>189.81</td>
@@ -2070,11 +1906,9 @@ display(subtractive_23_display)
       <td>252.00</td>
       <td>97</td>
       <td>-</td>
-      <td>0.0002</td>
-      <td>0.0005</td>
     </tr>
     <tr>
-      <th>SD - N3 mixte - N2 NI</th>
+      <th>SD (N3 mixte - N2 NI)</th>
       <td>318.26</td>
       <td>273.45</td>
       <td>144.52</td>
@@ -2082,11 +1916,9 @@ display(subtractive_23_display)
       <td>243.46</td>
       <td>103</td>
       <td>178.0</td>
-      <td>0.0020</td>
-      <td>0.0010</td>
     </tr>
     <tr>
-      <th>SS voyelles - N3 VV - N2 NI</th>
+      <th>SS voyelles (N3 VV - N2 NI)</th>
       <td>111.99</td>
       <td>176.20</td>
       <td>0.04</td>
@@ -2094,11 +1926,9 @@ display(subtractive_23_display)
       <td>52.17</td>
       <td>1</td>
       <td>76.0</td>
-      <td>0.0499</td>
-      <td>0.0771</td>
     </tr>
     <tr>
-      <th>SS consonnes - N3 CC - N2 NI</th>
+      <th>SS consonnes (N3 CC - N2 NI)</th>
       <td>371.72</td>
       <td>335.50</td>
       <td>158.56</td>
@@ -2106,8 +1936,6 @@ display(subtractive_23_display)
       <td>299.46</td>
       <td>113</td>
       <td>281.0</td>
-      <td>0.0028</td>
-      <td>0.0015</td>
     </tr>
     <tr>
       <th>SS moyenne des deux catégories</th>
@@ -2118,8 +1946,6 @@ display(subtractive_23_display)
       <td>175.81</td>
       <td>57</td>
       <td>178.0</td>
-      <td>0.0061</td>
-      <td>0.0024</td>
     </tr>
   </tbody>
 </table>
@@ -2171,7 +1997,7 @@ plt.show()
 
 
     
-![png](images/analyse_27_0.png)
+![png](analyse_files/analyse_27_0.png)
     
 
 
@@ -2395,12 +2221,9 @@ plt.show()
 
 
     
-![png](images/analyse_31_0.png)
+![png](analyse_files/analyse_31_0.png)
     
 
-
-    Effectifs participants utilisés pour les IC : {'Identité\nphysique': 12, 'Identité\ndu nom': 12, 'Deux\nvoyelles': 12, 'Deux\nconsonnes': 12, 'Paire\nmixte': 12}
-    
 
 Les temps du site sont supérieurs à ceux de l'Expérience IV pour ces conditions, mais cette différence doit être interprétée prudemment. La comparaison des sous-types `pi` et `ni` est particulièrement fragile : ils ne représentent en moyenne qu'environ quatre et six essais corrects par participant dans le bloc de niveau 3, contre 12 essais prévus pour chacun de ces nœuds dans la description de l'Expérience IV. Les deux jeux de données ne donnent donc pas la même précision à ces estimations.
 
@@ -2433,14 +2256,8 @@ level3_rt_person = correct_trials.loc[correct_trials["level"].eq(3)].groupby(
 
 rt_consonants_minus_vowels = level3_rt_person["consonant_consonant"] - level3_rt_person["vowel_vowel"]
 acc_consonants_minus_vowels = level3_accuracy_person["consonant_consonant"] - level3_accuracy_person["vowel_vowel"]
-print(f"Écart moyen de RT consonnes − voyelles : {rt_consonants_minus_vowels.mean():.1f} ms")
-print("Wilcoxon apparié, RT consonnes vs voyelles :", stats.wilcoxon(
-    level3_rt_person["consonant_consonant"], level3_rt_person["vowel_vowel"]
-))
-print(f"Écart moyen d'exactitude consonnes − voyelles : {100*acc_consonants_minus_vowels.mean():.1f} points de pourcentage")
-print("Wilcoxon apparié, exactitude consonnes vs voyelles :", stats.wilcoxon(
-    level3_accuracy_person["consonant_consonant"], level3_accuracy_person["vowel_vowel"]
-))
+print(f"Écart moyen de RT consonnes - voyelles : {rt_consonants_minus_vowels.mean():.1f} ms")
+print(f"Écart moyen d'exactitude consonnes - voyelles : {100*acc_consonants_minus_vowels.mean():.1f} points de pourcentage")
 ```
 
 
@@ -2502,13 +2319,64 @@ print("Wilcoxon apparié, exactitude consonnes vs voyelles :", stats.wilcoxon(
 </div>
 
 
-    Écart moyen de RT consonnes − voyelles : 259.7 ms
-    Wilcoxon apparié, RT consonnes vs voyelles : WilcoxonResult(statistic=np.float64(0.0), pvalue=np.float64(0.00048828125))
-    Écart moyen d'exactitude consonnes − voyelles : -14.6 points de pourcentage
+    Écart moyen de RT consonnes - voyelles : 259.7 ms
+    Écart moyen d'exactitude consonnes - voyelles : -14.6 points de pourcentage
     
 
-    Wilcoxon apparié, exactitude consonnes vs voyelles : WilcoxonResult(statistic=np.float64(0.0), pvalue=np.float64(0.00390625))
+
+```python
+# Exactitude par catégorie au niveau 3 : moyenne et IC 95 % entre participants.
+rule_order = ["consonant_consonant", "mixed", "vowel_vowel"]
+rule_labels = ["Deux\nconsonnes", "Paire\nmixte", "Deux\nvoyelles"]
+
+accuracy_means = []
+accuracy_ci_low = []
+accuracy_ci_high = []
+for rule in rule_order:
+    values = level3_accuracy_person[rule].dropna() * 100
+    mean = values.mean()
+    ci = stats.t.interval(0.95, len(values) - 1, loc=mean, scale=stats.sem(values))
+    accuracy_means.append(mean)
+    accuracy_ci_low.append(max(ci[0], 0))
+    accuracy_ci_high.append(min(ci[1], 100))
+
+accuracy_means = np.asarray(accuracy_means)
+accuracy_ci_low = np.asarray(accuracy_ci_low)
+accuracy_ci_high = np.asarray(accuracy_ci_high)
+accuracy_yerr = np.vstack([
+    accuracy_means - accuracy_ci_low,
+    accuracy_ci_high - accuracy_means,
+])
+x = np.arange(len(rule_order))
+
+fig, ax = plt.subplots(figsize=(8, 4.5))
+ax.errorbar(
+    x, accuracy_means, yerr=accuracy_yerr,
+    fmt="o", markersize=7, capsize=5, linewidth=1.6,
+    color="C0", zorder=3,
+)
+
+for xi, mean in zip(x, accuracy_means):
+    ax.annotate(
+        f"{mean:.1f} %", (xi, mean), xytext=(0, 9),
+        textcoords="offset points", ha="center", fontsize=8,
+    )
+
+ax.set_xticks(x, rule_labels)
+ax.set_ylabel("Exactitude (%)")
+ax.set_title("Exactitude par catégorie au niveau 3")
+ax.set_ylim(0, 100)
+ax.grid(axis="y", alpha=0.25)
+plt.tight_layout()
+plt.show()
+
+```
+
+
     
+![png](analyse_files/analyse_35_0.png)
+    
+
 
 ## 11. Distribution des temps et analyse de sensibilité
 
@@ -2523,7 +2391,7 @@ slow_counts = pd.DataFrame({
 })
 slow_counts.index = [f"Niveau {i}" for i in slow_counts.index]
 display(slow_counts)
-print(f"Maximum observé : {df['rt_ms'].max():.0f} ms ; médiane de tous les essais : {df['rt_ms'].median():.0f} ms.")
+print(f"Maximum observé : {df['rt_ms'].max():.0f} ms,médiane de tous les essais : {df['rt_ms'].median():.0f} ms.")
 
 fig, ax = plt.subplots(figsize=(8, 4.5))
 ax.boxplot(
@@ -2546,10 +2414,6 @@ robustness_23 = pd.DataFrame({
     "Estimation basée sur les moyennes (ms)": estimates_23.mean(),
     "Estimation basée sur les médianes individuelles (ms)": median_estimates_23.mean(),
 })
-print("Sensibilité des estimations N1 → N2 :")
-display(robustness_12.round(1))
-print("Sensibilité des estimations N2 → N3 :")
-display(robustness_23.round(1))
 ```
 
 
@@ -2605,7 +2469,7 @@ display(robustness_23.round(1))
 
 
     
-![png](images/analyse_36_2.png)
+![png](analyse_files/analyse_37_2.png)
     
 
 
@@ -2638,19 +2502,19 @@ display(robustness_23.round(1))
   </thead>
   <tbody>
     <tr>
-      <th>DD — N2 RA − N1 RA</th>
+      <th>DD (N2 RA - N1 RA)</th>
       <td>74.6</td>
       <td>62.2</td>
       <td>92</td>
     </tr>
     <tr>
-      <th>SD — N2 RA − N1 PI</th>
+      <th>SD (N2 RA - N1 PI)</th>
       <td>109.3</td>
       <td>87.2</td>
       <td>104</td>
     </tr>
     <tr>
-      <th>SS — N2 NI − N1 PI</th>
+      <th>SS (N2 NI - N1 PI)</th>
       <td>105.3</td>
       <td>95.8</td>
       <td>71</td>
@@ -2688,22 +2552,22 @@ display(robustness_23.round(1))
   </thead>
   <tbody>
     <tr>
-      <th>DD — N3 mixte − N2 RA</th>
+      <th>DD (N3 mixte - N2 RA)</th>
       <td>314.3</td>
       <td>252.0</td>
     </tr>
     <tr>
-      <th>SD — N3 mixte − N2 NI</th>
+      <th>SD (N3 mixte - N2 NI)</th>
       <td>318.3</td>
       <td>243.5</td>
     </tr>
     <tr>
-      <th>SS voyelles — N3 VV − N2 NI</th>
+      <th>SS voyelles (N3 VV - N2 NI)</th>
       <td>112.0</td>
       <td>52.2</td>
     </tr>
     <tr>
-      <th>SS consonnes — N3 CC − N2 NI</th>
+      <th>SS consonnes (N3 CC - N2 NI)</th>
       <td>371.7</td>
       <td>299.5</td>
     </tr>
@@ -2717,45 +2581,251 @@ display(robustness_23.round(1))
 </div>
 
 
+
+```python
+print("Sensibilité des estimations N1 → N2 :")
+display(robustness_12.round(1))
+
+labels = list(robustness_12.index)
+mean_values = robustness_12["Estimation basée sur les moyennes (ms)"].to_numpy()
+median_values = robustness_12["Estimation basée sur les médianes individuelles (ms)"].to_numpy()
+article_values = np.array([paper_12[label] for label in labels], dtype=float)
+ci_low = subtractive_12_summary["IC 95 % bas"].to_numpy()
+ci_high = subtractive_12_summary["IC 95 % haut"].to_numpy()
+mean_yerr = np.vstack([mean_values - ci_low, ci_high - mean_values])
+median_ci_low = []
+median_ci_high = []
+for label in labels:
+    values = median_estimates_12[label].dropna()
+    ci = stats.t.interval(0.95, len(values) - 1, loc=values.mean(), scale=stats.sem(values))
+    median_ci_low.append(ci[0])
+    median_ci_high.append(ci[1])
+median_yerr = np.vstack([
+    median_values - np.asarray(median_ci_low),
+    np.asarray(median_ci_high) - median_values,
+])
+x = np.arange(len(labels))
+
+fig, ax = plt.subplots(figsize=(8, 4.8))
+mean_handle = ax.errorbar(
+    x - 0.18, mean_values, yerr=mean_yerr,
+    fmt="o", markersize=7, capsize=5, linewidth=1.6,
+    color="C0", label="Site : moyenne et IC 95 %",
+)
+median_handle = ax.errorbar(
+    x, median_values, yerr=median_yerr,
+    fmt="D", markersize=6, capsize=4, linewidth=1.4,
+    color="C1", label="Site : médianes individuelles et IC 95 %",
+)
+article_handle = ax.scatter(
+    x + 0.18, article_values, marker="s", s=55, color="C2",
+    label="Posner & Mitchell (1967)",
+)
+ax.axhline(0, color="black", linewidth=0.8)
+ax.set_xticks(x, ["DD", "SD", "SS"])
+ax.set_ylabel("Temps estimé (ms)")
+ax.set_title("Estimations N1–N2 : moyennes, médianes et article")
+ax.legend(handles=[mean_handle, median_handle, article_handle], frameon=False)
+ax.grid(axis="y", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+    Sensibilité des estimations N1 → N2 :
+    
+
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Estimation basée sur les moyennes (ms)</th>
+      <th>Estimation basée sur les médianes individuelles (ms)</th>
+      <th>Référence article (ms)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>DD (N2 RA - N1 RA)</th>
+      <td>74.6</td>
+      <td>62.2</td>
+      <td>92</td>
+    </tr>
+    <tr>
+      <th>SD (N2 RA - N1 PI)</th>
+      <td>109.3</td>
+      <td>87.2</td>
+      <td>104</td>
+    </tr>
+    <tr>
+      <th>SS (N2 NI - N1 PI)</th>
+      <td>105.3</td>
+      <td>95.8</td>
+      <td>71</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+
+    
+![png](analyse_files/analyse_38_2.png)
+    
+
+
+
+```python
+print("Sensibilité des estimations N2 → N3 :")
+display(robustness_23.round(1))
+
+labels = list(robustness_23.index)
+mean_values = robustness_23["Estimation basée sur les moyennes (ms)"].to_numpy()
+median_values = robustness_23["Estimation basée sur les médianes individuelles (ms)"].to_numpy()
+article_exp2 = np.array([paper_23[label]["Expérience II"] for label in labels], dtype=float)
+article_exp4 = np.array([paper_23[label]["Expérience IV"] for label in labels], dtype=float)
+ci_low = subtractive_23_summary["IC 95 % bas"].to_numpy()
+ci_high = subtractive_23_summary["IC 95 % haut"].to_numpy()
+mean_yerr = np.vstack([mean_values - ci_low, ci_high - mean_values])
+median_ci_low = []
+median_ci_high = []
+for label in labels:
+    values = median_estimates_23[label].dropna()
+    ci = stats.t.interval(0.95, len(values) - 1, loc=values.mean(), scale=stats.sem(values))
+    median_ci_low.append(ci[0])
+    median_ci_high.append(ci[1])
+median_yerr = np.vstack([
+    median_values - np.asarray(median_ci_low),
+    np.asarray(median_ci_high) - median_values,
+])
+x = np.arange(len(labels))
+
+fig, ax = plt.subplots(figsize=(10, 5.2))
+mean_handle = ax.errorbar(
+    x - 0.24, mean_values, yerr=mean_yerr,
+    fmt="o", markersize=7, capsize=5, linewidth=1.6,
+    color="C0", label="Site : moyenne et IC 95 %",
+)
+median_handle = ax.errorbar(
+    x - 0.08, median_values, yerr=median_yerr,
+    fmt="D", markersize=6, capsize=4, linewidth=1.4,
+    color="C1", label="Site : médianes individuelles et IC 95 %",
+)
+exp2_handle = ax.scatter(
+    x + 0.08, article_exp2, marker="s", s=55, color="C2",
+    label="Posner & Mitchell - Expérience II",
+)
+exp4_handle = ax.scatter(
+    x + 0.24, article_exp4, marker="^", s=60, color="C3",
+    label="Posner & Mitchell - Expérience IV",
+)
+ax.axhline(0, color="black", linewidth=0.8)
+ax.set_xticks(x, ["DD", "SD", "SS\nvoyelles", "SS\nconsonnes", "SS\nmoyen"])
+ax.set_ylabel("Temps estimé (ms)")
+ax.set_title("Estimations N2–N3 : moyennes, médianes et article")
+ax.set_ylim(bottom=-35)
+ax.legend(
+    handles=[mean_handle, median_handle, exp2_handle, exp4_handle],
+    frameon=False, loc="upper left",
+)
+ax.grid(axis="y", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+    Sensibilité des estimations N2 → N3 :
+    
+
+
+<div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>Estimation basée sur les moyennes (ms)</th>
+      <th>Estimation basée sur les médianes individuelles (ms)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>DD (N3 mixte - N2 RA)</th>
+      <td>314.3</td>
+      <td>252.0</td>
+    </tr>
+    <tr>
+      <th>SD (N3 mixte - N2 NI)</th>
+      <td>318.3</td>
+      <td>243.5</td>
+    </tr>
+    <tr>
+      <th>SS voyelles (N3 VV - N2 NI)</th>
+      <td>112.0</td>
+      <td>52.2</td>
+    </tr>
+    <tr>
+      <th>SS consonnes (N3 CC - N2 NI)</th>
+      <td>371.7</td>
+      <td>299.5</td>
+    </tr>
+    <tr>
+      <th>SS moyenne des deux catégories</th>
+      <td>241.9</td>
+      <td>175.8</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+
+
+    
+![png](analyse_files/analyse_39_2.png)
+    
+
+
 ## 12. Discussion critique du jeu de données et de l'expérience web
 
-### Points forts
-
-- **Les trois niveaux théoriques sont présents.** La tâche conserve la structure centrale de Posner et Mitchell : mêmes paires de lettres, réponse "pareil / différent " et profondeur de classification variable.
-- **Les essais sont équilibrés en réponses attendues.** Chaque participant a 24 réponses "pareil " et 24 "différent " par bloc, ce qui limite un biais grossier lié à la fréquence des réponses.
-- **Le plan est intra-participant.** Chaque personne réalise les trois niveaux ; on peut donc comparer les niveaux au sein d'un même individu et éviter de confondre entièrement l'effet du niveau avec les différences individuelles de vitesse.
-- **Le nombre de participants est supérieur à celui de chaque expérience de lettres de l'article.** Le Tableau 1 de l'article indique généralement quatre participants pour les Expériences I à IV, contre douze dans notre collecte.
-
-### Limites et différences avec le protocole original
-
-1. **Échantillon modeste et peu diversifié.** Douze personnes constituent un effectif encore faible pour généraliser à la population. Les âges observés vont de 20 à 22 ans et les données ne contiennent pas d'autres variables sociodémographiques permettant de caractériser la diversité de l'échantillon. Le fait que l'effectif soit supérieur à celui de chaque expérience originale ne compense pas le petit nombre d'essais et l'absence de répétitions sur plusieurs jours.
-2. **Beaucoup moins de répétitions et de pratique.** Le site propose six essais d'entraînement puis 48 essais principaux par niveau, en une seule passation. Dans l'article, les participants s'entraînaient plusieurs jours ; les auteurs indiquent typiquement environ 90 essais par jour et trois à sept jours de pratique avec les lettres. La pratique est importante, car elle peut modifier les temps de réaction.
-3. **Les essais ne sont pas les mêmes d'un niveau à l'autre.** Le site génère une nouvelle liste aléatoire pour chaque bloc. Les différences soustractives comparent donc des catégories de stimuli, pas toujours les mêmes paires exactes. Dans l'Expérience II, l'article précise que la même liste standard était utilisée aux niveaux 1 et 2. C'est une différence majeure pour interpréter les estimations de temps entre nœuds.
-4. **La composition du niveau 3 est différente.** Le générateur du site produit 12 paires de voyelles, 12 paires de consonnes et 24 paires mixtes. Les paires de voyelles et de consonnes mélangent aléatoirement identité physique, identité du nom et paires de lettres différentes. Dans l'Expérience IV, l'article indique 12 réponses "pareil " au nœud physique, 12 au nœud du nom et 24 au nœud de règle, ainsi que 36 réponses "différent ". Les fréquences et la répartition des sous-types ne sont donc pas identiques.
-5. **Un seul bloc par niveau.** Le CSV comprend 48 essais principaux par niveau et par personne. Les analyses par sous-condition reposent parfois sur un nombre encore plus faible d'observations. Par exemple, au niveau 3, les sous-types `pi` et `ni` ne comptent en moyenne que quelques essais corrects par participant ; leurs moyennes individuelles sont donc instables.
-6. **Conditions de passation non standardisées.** L'expérience se déroule dans un navigateur, sur des appareils et navigateurs différents. Le code accepte le clavier ou les boutons à l'écran, mais le CSV ne précise pas quel mode de réponse a été utilisé. L'appareil, la latence du navigateur, la taille de l'écran, les distractions et les conditions de passation peuvent influencer les temps.
-7. **Ordre des niveaux imparfaitement équilibré dans cet échantillon.** Le code mélange l'ordre des blocs, mais, d'après les horodatages, sept participants sur douze ont effectué les niveaux dans l'ordre 1 → 2 → 3. Un effet de pratique ou de fatigue pourrait donc se confondre partiellement avec l'effet du niveau.
-8. **Temps extrêmes et asymétrie.** Vingt essais dépassent 2 000 ms, dont dix-huit au niveau 3. Les moyennes sont sensibles à ces longues latences : les estimations N2–N3 diminuent sensiblement quand on utilise les médianes individuelles. Il est préférable de rapporter les deux mesures plutôt que de supprimer arbitrairement les temps élevés.
-9. **Les données ne permettent pas d'identifier tous les facteurs de confusion.** Le CSV ne contient ni mesure de fatigue, ni interruption, ni changement d'onglet, ni méthode de réponse. On ne peut donc pas expliquer précisément les temps très longs ou les erreurs.
-
-### Bilan de la critique
-
-Le site est une bonne **opérationnalisation pédagogique** du paradigme : il rend les trois niveaux faciles à comprendre et permet d'obtenir des mesures de temps de réaction. En revanche, la collecte doit être présentée comme une **adaptation exploratoire**, et non comme une réplication directe de l'article. Les comparaisons les plus solides portent sur la direction générale des effets (ralentissement et augmentation des erreurs au niveau 3, différence entre voyelles et consonnes). Les valeurs absolues des temps et les estimations soustractives dépendent davantage du protocole, du nombre d'essais et de la composition des listes.
+L’expérience web reprend les grandes lignes du protocole de Posner et Mitchell, notamment la comparaison de lettres selon différents critères d’identité. Elle ne constitue toutefois pas une réplication stricte : les participants réalisent les trois niveaux successivement, alors que la structure et la durée de l’expérience diffèrent de celles de l’étude originale. De plus, ils ne bénéficient pas d’un entraînement intensif préalable, susceptible d’influencer leurs temps de réaction. La taille réduite de l’échantillon limite également la portée des conclusions. Enfin, les passations ayant lieu dans un cadre moins contrôlé qu’en laboratoire, des distractions ou d’autres facteurs extérieurs ont pu affecter les réponses. Les résultats doivent donc être interprétés comme exploratoires et comparés avec prudence à ceux de l’article.
 
 ## 13. Conclusion générale
 
+
+
 Les résultats du site sont globalement compatibles avec l'idée défendue par Posner et Mitchell : les réponses sont plus lentes quand la définition de "pareil " nécessite une classification plus élaborée. L'effet est surtout marqué entre l'identité du nom et l'identité de règle. Le niveau 3 produit aussi davantage d'erreurs, en particulier pour les paires de consonnes.
 
-Pour le passage N1–N2, les trois méthodes soustractives donnent des estimations positives et relativement proches des valeurs de l'article. Pour le passage N2–N3, les estimations fondées sur les moyennes sont plus élevées ; les médianes réduisent cet écart, et l'estimation moyenne SS devient proche de celle de l'Expérience IV. Cette sensibilité souligne l'importance des longues latences et du nombre limité d'essais par condition.
+Pour le passage N1-N2, les trois méthodes soustractives donnent des estimations positives et relativement proches des valeurs de l'article. Pour le passage N2-N3, les estimations fondées sur les moyennes sont plus élevées. Les médianes réduisent cet écart, et l'estimation moyenne SS devient proche de celle de l'Expérience IV. Cette sensibilité souligne l'importance des longues latences et du nombre limité d'essais par condition.
 
 La conclusion la plus prudente est donc que **les données reproduisent qualitativement une hiérarchie des coûts de classification**, mais ne permettent pas de vérifier finement les durées de traitement annoncées dans l'article. Une nouvelle collecte avec davantage de participants, plus d'essais par condition, des listes contrôlées et répétées entre niveaux, ainsi qu'un ordre de blocs strictement contrebalancé permettrait de renforcer la comparaison.
 
 ## 14. Références et ressources
 
-- Posner, M. I., & Mitchell, R. F. (1967). Chronometric analysis of classification. *Psychological Review, 74*(5), 392–409. [https://doi.org/10.1037/h0024913](https://doi.org/10.1037/h0024913). Pages particulièrement utiles : pp. 392–393 (objectif et méthode), p. 398 (Tableau 5 : estimations N1–N2), p. 403 (Tableaux 10 et 11 : niveau 3), pp. 407–408 (conclusions et limites de l'interprétation soustractive).
+- Posner, M. I., & Mitchell, R. F. (1967). Chronometric analysis of classification. *Psychological Review, 74*(5), 392–409. [https://doi.org/10.1037/h0024913](https://doi.org/10.1037/h0024913).
 - [Site de l'expérience](https://welkenburg.github.io/projet-hss-p12026/).
-- Code du site : [config.js](https://github.com/welkenburg/projet-hss-p12026/blob/main/js/config.js), [utils.js](https://github.com/welkenburg/projet-hss-p12026/blob/main/js/utils.js), [script.js](https://github.com/welkenburg/projet-hss-p12026/blob/main/js/script.js), [DOM.js](https://github.com/welkenburg/projet-hss-p12026/blob/main/js/DOM.js).
-
----
-
-*Fin du notebook.*
+- [Code du site](https://github.com/welkenburg/projet-hss-p12026).
